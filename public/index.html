@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>社内オーダー書</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+      background: #f0f4f8;
+      color: #2c3e50;
+      min-height: 100vh;
+    }
+
+    /* ─── Header ─── */
+    .site-header {
+      background: linear-gradient(135deg, #1a3a5c 0%, #2d6a9f 100%);
+      color: white;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .site-header .logo {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .site-header .subtitle {
+      font-size: 13px;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    /* ─── Main Layout ─── */
+    .main-wrapper {
+      max-width: 860px;
+      margin: 32px auto;
+      padding: 0 16px 60px;
+    }
+
+    /* ─── Form Card ─── */
+    .form-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    .section-header {
+      background: #1a3a5c;
+      color: white;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .form-section {
+      padding: 20px 24px;
+      border-bottom: 1px solid #e8ecf0;
+    }
+    .form-section:last-child { border-bottom: none; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .form-grid .span-full { grid-column: 1 / -1; }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-group label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #5a6a7a;
+      letter-spacing: 0.03em;
+    }
+    .form-group input[type="text"],
+    .form-group textarea {
+      border: 1.5px solid #d0d9e4;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #2c3e50;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fafbfc;
+    }
+    .form-group input[type="text"]:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #2d6a9f;
+      box-shadow: 0 0 0 3px rgba(45,106,159,0.12);
+      background: white;
+    }
+    .form-group textarea {
+      resize: vertical;
+      min-height: 72px;
+    }
+
+    /* ─── Checkboxes ─── */
+    .checkbox-group {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding: 4px 0;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #2d6a9f;
+      cursor: pointer;
+    }
+
+    /* ─── Action Panel ─── */
+    .action-panel {
+      margin-top: 24px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      padding: 24px;
+    }
+    .action-panel h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #5a6a7a;
+      margin-bottom: 16px;
+      letter-spacing: 0.05em;
+    }
+    .send-buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.2s, opacity 0.2s;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .btn-minamigawa { background: #1a6aad; color: white; }
+    .btn-morishita  { background: #1a7a5a; color: white; }
+    .btn-mae        { background: #6a3aad; color: white; }
+    .btn-download   { background: #f0f4f8; color: #2c3e50; border: 1.5px solid #d0d9e4; }
+    .btn-reset      { background: #fff0f0; color: #c0392b; border: 1.5px solid #f5c6c6; font-size: 13px; padding: 10px 18px; }
+
+    .divider {
+      height: 1px;
+      background: #e8ecf0;
+      margin: 14px 0;
+    }
+
+    /* ─── Overlay / Loading ─── */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    #overlay.active { display: flex; }
+    .modal-box {
+      background: white;
+      border-radius: 16px;
+      padding: 36px 48px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      min-width: 280px;
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #e8ecf0;
+      border-top-color: #2d6a9f;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .modal-box p { font-size: 15px; color: #2c3e50; font-weight: 500; }
+
+    /* ─── Toast ─── */
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #2c3e50;
+      color: white;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      z-index: 2000;
+      transition: transform 0.3s ease;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.success { background: #1a7a5a; }
+    #toast.error   { background: #c0392b; }
+
+    /* ─── PDF Template (off-screen) ─── */
+    #pdfTemplate {
+      position: fixed;
+      left: -2000px;
+      top: 0;
+      width: 794px;
+      background: white;
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+      font-size: 12px;
+      color: #000;
+      padding: 40px 44px;
+    }
+    #pdfTemplate .pdf-title-area {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 20px;
+    }
+    #pdfTemplate .pdf-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      border-bottom: 3px solid #1a3a5c;
+      padding-bottom: 6px;
+    }
+    #pdfTemplate .pdf-date {
+      font-size: 12px;
+      color: #333;
+    }
+    #pdfTemplate table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    #pdfTemplate th, #pdfTemplate td {
+      border: 1px solid #999;
+      padding: 7px 10px;
+      vertical-align: middle;
+      font-size: 12px;
+    }
+    #pdfTemplate th {
+      background: #dce8f5;
+      font-weight: 700;
+      white-space: nowrap;
+      width: 18%;
+      color: #1a3a5c;
+    }
+    #pdfTemplate td.val { width: 32%; }
+    #pdfTemplate tr.row-remarks th,
+    #pdfTemplate tr.row-remarks td {
+      height: 56px;
+      vertical-align: top;
+    }
+    #pdfTemplate .pdf-checkbox-row {
+      display: flex;
+      gap: 32px;
+      padding: 10px 0 4px;
+      font-size: 13px;
+    }
+    #pdfTemplate .pdf-checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #pdfTemplate .pdf-checkbox-box {
+      width: 14px;
+      height: 14px;
+      border: 1.5px solid #333;
+      display: inline-block;
+      text-align: center;
+      line-height: 14px;
+      font-size: 11px;
+    }
+    #pdfTemplate .pdf-footer {
+      margin-top: 20px;
+      font-size: 10px;
+      color: #888;
+      text-align: right;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .send-buttons { flex-direction: column; }
+      .btn { justify-content: center; }
+      .site-header { padding: 16px 20px; }
+      .main-wrapper { padding: 0 12px 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header class="site-header">
+  <div>
+    <div class="logo">社内オーダー書</div>
+    <div class="subtitle">FAX → メール 送信ツール</div>
+  </div>
+</header>
+
+<!-- ═══════════════════ FORM ═══════════════════ -->
+<div class="main-wrapper">
+  <div class="form-card">
+
+    <!-- 請求先情報 -->
+    <div class="section-header">請求先情報</div>
+    <div class="form-section">
+      <div class="form-grid">
+        <div class="form-group span-full">
+          <label>請求先名称</label>
+          <input type="text" id="billingName" placeholder="例）〇〇株式会社">
+        </div>
+        <div class="form-group">
+          <label>請求先コード</label>
+          <input type="text" id="billingCode" placeholder="コードを入力">
+        </div>
+        <div class="form-group">
+          <label>請求先オーダーNo</label>
+          <input type="text" id="billingOrderNo" placeholder="オーダーNoを入力">
+        </div>
+        <div class="form-group">
+          <label>担当者コード</label>
+          <input type="text" id="staffCode" placeholder="担当者コードを入力">
+        </div>
+        <div class="form-group">
+          <label>担当者名</label>
+          <input type="text" id="staffName" placeholder="担当者名を入力">
+        </div>
+      </div>
+    </div>
+
+    <!-- 納品先情報 -->
+    <div class="section-header">納品先情報</div>
+    <div class="form-section">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>納品先</label>
+          <input type="text" id="deliveryName" placeholder="納品先名を入力">
+        </div>
+        <div class="form-group">
+          <label>電話番号</label>
+          <input type="text" id="phone" placeholder="例）03-0000-0000">
+        </div>
+        <div class="form-group span-full">
+          <label>納品先住所</label>
+          <input type="text" id="deliveryAddress" placeholder="〒000-0000 都道府県・市区町村・番地">
+        </div>
+      </div>
+    </div>
+
+    <!-- オーダー情報 -->
+    <div class="section-header">オーダー情報</div>
+    <div class="form-section">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>オーダーNo</label>
+          <input type="text" id="orderNo" placeholder="オーダーNoを入力">
+        </div>
+        <div class="form-group">
+          <label>オーダー先</label>
+          <input type="text" id="orderDest" placeholder="オーダー先を入力">
+        </div>
+      </div>
+    </div>
+
+    <!-- 商品情報 -->
+    <div class="section-header">商品情報</div>
+    <div class="form-section">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>商品コード</label>
+          <input type="text" id="productCode" placeholder="商品コードを入力">
+        </div>
+        <div class="form-group">
+          <label>品番・商品名</label>
+          <input type="text" id="productName" placeholder="品番・商品名を入力">
+        </div>
+        <div class="form-group">
+          <label>番手</label>
+          <input type="text" id="count" placeholder="番手を入力">
+        </div>
+        <div class="form-group">
+          <label>色番</label>
+          <input type="text" id="colorCode" placeholder="色番を入力">
+        </div>
+        <div class="form-group">
+          <label>色名</label>
+          <input type="text" id="colorName" placeholder="色名を入力">
+        </div>
+        <div class="form-group">
+          <label>数量（kg）</label>
+          <input type="text" id="quantity" placeholder="例）100">
+        </div>
+        <div class="form-group">
+          <label>仕入単価</label>
+          <input type="text" id="purchasePrice" placeholder="例）1,000">
+        </div>
+        <div class="form-group">
+          <label>売単価</label>
+          <input type="text" id="sellingPrice" placeholder="例）1,500">
+        </div>
+      </div>
+    </div>
+
+    <!-- 備考 / 添付書類 -->
+    <div class="section-header">備考・添付書類</div>
+    <div class="form-section">
+      <div class="form-grid">
+        <div class="form-group span-full">
+          <label>備考</label>
+          <textarea id="remarks" placeholder="備考を入力"></textarea>
+        </div>
+        <div class="form-group span-full">
+          <label>添付書類（該当するものを選択）</label>
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkPackingList">
+              パッキングリスト
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkWaybill">
+              送り状
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="chkDeliveryNote">
+              納品書
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /form-card -->
+
+  <!-- ─── Action Panel ─── -->
+  <div class="action-panel">
+    <h2>送信先を選択してPDFメールを送信</h2>
+    <div class="send-buttons">
+      <button class="btn btn-minamigawa" onclick="sendEmail('minamigawa')">
+        ✉ 南川に送信
+      </button>
+      <button class="btn btn-morishita" onclick="sendEmail('morishita')">
+        ✉ 森下に送信
+      </button>
+      <button class="btn btn-mae" onclick="sendEmail('mae')">
+        ✉ MAEに送信
+      </button>
+    </div>
+    <div class="divider"></div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-download" onclick="downloadPDF()">
+        ⬇ PDFをダウンロード
+      </button>
+      <button class="btn btn-reset" onclick="resetForm()">
+        ↺ フォームをリセット
+      </button>
+    </div>
+  </div>
+
+</div><!-- /main-wrapper -->
+
+<!-- ═══════════════════ OVERLAY ═══════════════════ -->
+<div id="overlay">
+  <div class="modal-box">
+    <div class="spinner"></div>
+    <p id="overlayMsg">PDFを生成中...</p>
+  </div>
+</div>
+
+<!-- ═══════════════════ TOAST ═══════════════════ -->
+<div id="toast"></div>
+
+<!-- ═══════════════════ PDF TEMPLATE (hidden) ═══════════════════ -->
+<div id="pdfTemplate">
+  <div class="pdf-title-area">
+    <div class="pdf-title">社内オーダー書</div>
+    <div class="pdf-date" id="pdfDate"></div>
+  </div>
+
+  <table>
+    <tbody>
+      <tr>
+        <th>請求先名称</th>
+        <td class="val" id="p_billingName"></td>
+        <th>請求先コード</th>
+        <td class="val" id="p_billingCode"></td>
+      </tr>
+      <tr>
+        <th>請求先オーダーNo</th>
+        <td colspan="3" id="p_billingOrderNo"></td>
+      </tr>
+      <tr>
+        <th>担当者コード</th>
+        <td class="val" id="p_staffCode"></td>
+        <th>担当者名</th>
+        <td class="val" id="p_staffName"></td>
+      </tr>
+      <tr>
+        <th>納品先</th>
+        <td colspan="3" id="p_deliveryName"></td>
+      </tr>
+      <tr>
+        <th>納品先住所</th>
+        <td colspan="3" id="p_deliveryAddress"></td>
+      </tr>
+      <tr>
+        <th>電話番号</th>
+        <td colspan="3" id="p_phone"></td>
+      </tr>
+      <tr>
+        <th>オーダーNo</th>
+        <td class="val" id="p_orderNo"></td>
+        <th>オーダー先</th>
+        <td class="val" id="p_orderDest"></td>
+      </tr>
+      <tr>
+        <th>商品コード</th>
+        <td class="val" id="p_productCode"></td>
+        <th>品番・商品名</th>
+        <td class="val" id="p_productName"></td>
+      </tr>
+      <tr>
+        <th>番手</th>
+        <td class="val" id="p_count"></td>
+        <th>色番</th>
+        <td class="val" id="p_colorCode"></td>
+      </tr>
+      <tr>
+        <th>色名</th>
+        <td class="val" id="p_colorName"></td>
+        <th>数量（kg）</th>
+        <td class="val" id="p_quantity"></td>
+      </tr>
+      <tr>
+        <th>仕入単価</th>
+        <td class="val" id="p_purchasePrice"></td>
+        <th>売単価</th>
+        <td class="val" id="p_sellingPrice"></td>
+      </tr>
+      <tr class="row-remarks">
+        <th>備考</th>
+        <td colspan="3" id="p_remarks" style="white-space:pre-wrap;"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="pdf-checkbox-row">
+    <strong style="margin-right:8px;">添付書類：</strong>
+    <div class="pdf-checkbox-item">
+      <span class="pdf-checkbox-box" id="p_chkPackingList"></span>
+      パッキングリスト
+    </div>
+    <div class="pdf-checkbox-item">
+      <span class="pdf-checkbox-box" id="p_chkWaybill"></span>
+      送り状
+    </div>
+    <div class="pdf-checkbox-item">
+      <span class="pdf-checkbox-box" id="p_chkDeliveryNote"></span>
+      納品書
+    </div>
+  </div>
+
+  <div class="pdf-footer" id="pdfFooter"></div>
+</div>
+
+<!-- ═══════════════════ SCRIPT ═══════════════════ -->
+<script>
+  // ─── Helpers ──────────────────────────────────────────────────
+  function v(id) {
+    return document.getElementById(id)?.value.trim() || '';
+  }
+
+  function getFormData() {
+    return {
+      billingName:    v('billingName'),
+      billingCode:    v('billingCode'),
+      billingOrderNo: v('billingOrderNo'),
+      staffCode:      v('staffCode'),
+      staffName:      v('staffName'),
+      deliveryName:   v('deliveryName'),
+      deliveryAddress:v('deliveryAddress'),
+      phone:          v('phone'),
+      orderNo:        v('orderNo'),
+      orderDest:      v('orderDest'),
+      productCode:    v('productCode'),
+      productName:    v('productName'),
+      count:          v('count'),
+      colorCode:      v('colorCode'),
+      colorName:      v('colorName'),
+      quantity:       v('quantity'),
+      purchasePrice:  v('purchasePrice'),
+      sellingPrice:   v('sellingPrice'),
+      remarks:        v('remarks'),
+      chkPackingList: document.getElementById('chkPackingList').checked,
+      chkWaybill:     document.getElementById('chkWaybill').checked,
+      chkDeliveryNote:document.getElementById('chkDeliveryNote').checked,
+    };
+  }
+
+  function fillPdfTemplate(data) {
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+    document.getElementById('pdfDate').textContent = `発行日：${dateStr}`;
+    document.getElementById('pdfFooter').textContent = `作成日時：${now.toLocaleString('ja-JP')}`;
+
+    const fields = [
+      'billingName','billingCode','billingOrderNo','staffCode','staffName',
+      'deliveryName','deliveryAddress','phone','orderNo','orderDest',
+      'productCode','productName','count','colorCode','colorName',
+      'quantity','purchasePrice','sellingPrice','remarks'
+    ];
+    fields.forEach(f => {
+      const el = document.getElementById('p_' + f);
+      if (el) el.textContent = data[f] || '　';
+    });
+
+    const tick = (id, checked) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = checked ? '✓' : '';
+    };
+    tick('p_chkPackingList', data.chkPackingList);
+    tick('p_chkWaybill',     data.chkWaybill);
+    tick('p_chkDeliveryNote',data.chkDeliveryNote);
+  }
+
+  function showOverlay(msg) {
+    document.getElementById('overlayMsg').textContent = msg;
+    document.getElementById('overlay').classList.add('active');
+  }
+  function hideOverlay() {
+    document.getElementById('overlay').classList.remove('active');
+  }
+
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = type ? `show ${type}` : 'show';
+    setTimeout(() => { t.className = ''; }, 3500);
+  }
+
+  // ─── Generate PDF ──────────────────────────────────────────────
+  async function generatePdfBase64() {
+    const { jsPDF } = window.jspdf;
+    const template = document.getElementById('pdfTemplate');
+
+    const canvas = await html2canvas(template, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const ratio = canvas.height / canvas.width;
+    const imgW  = pageW;
+    const imgH  = imgW * ratio;
+
+    if (imgH <= pageH) {
+      pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH);
+    } else {
+      // Multi-page if content is tall
+      let yOffset = 0;
+      while (yOffset < imgH) {
+        if (yOffset > 0) pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, -yOffset, imgW, imgH);
+        yOffset += pageH;
+      }
+    }
+
+    return pdf.output('datauristring').split(',')[1]; // base64 only
+  }
+
+  // ─── Send Email ────────────────────────────────────────────────
+  const RECIPIENT_LABELS = {
+    minamigawa: '南川',
+    morishita:  '森下',
+    mae:        'MAE',
+  };
+
+  async function sendEmail(recipient) {
+    const data = getFormData();
+    const label = RECIPIENT_LABELS[recipient];
+
+    if (!confirm(`${label} にオーダー書をメールで送信しますか？`)) return;
+
+    try {
+      showOverlay('PDFを生成中...');
+      fillPdfTemplate(data);
+
+      await new Promise(r => setTimeout(r, 150)); // allow DOM render
+
+      const pdfBase64 = await generatePdfBase64();
+
+      showOverlay(`${label} にメールを送信中...`);
+
+      const res = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipient, pdfBase64, formData: data }),
+      });
+
+      const json = await res.json();
+      hideOverlay();
+
+      if (res.ok && json.success) {
+        showToast(`✓ ${json.message}`, 'success');
+      } else {
+        showToast(`✗ エラー: ${json.error || 'メール送信に失敗しました'}`, 'error');
+      }
+    } catch (err) {
+      hideOverlay();
+      showToast(`✗ エラー: ${err.message}`, 'error');
+    }
+  }
+
+  // ─── Download PDF ──────────────────────────────────────────────
+  async function downloadPDF() {
+    const data = getFormData();
+    try {
+      showOverlay('PDFを生成中...');
+      fillPdfTemplate(data);
+
+      await new Promise(r => setTimeout(r, 150));
+
+      const { jsPDF } = window.jspdf;
+      const template = document.getElementById('pdfTemplate');
+
+      const canvas = await html2canvas(template, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const ratio = canvas.height / canvas.width;
+      const imgW  = pageW;
+      const imgH  = imgW * ratio;
+
+      if (imgH <= pageH) {
+        pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH);
+      } else {
+        let yOffset = 0;
+        while (yOffset < imgH) {
+          if (yOffset > 0) pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 0, -yOffset, imgW, imgH);
+          yOffset += pageH;
+        }
+      }
+
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+      pdf.save(`社内オーダー書_${data.orderNo || dateStr}.pdf`);
+
+      hideOverlay();
+      showToast('✓ PDFをダウンロードしました', 'success');
+    } catch (err) {
+      hideOverlay();
+      showToast(`✗ エラー: ${err.message}`, 'error');
+    }
+  }
+
+  // ─── Reset Form ────────────────────────────────────────────────
+  function resetForm() {
+    if (!confirm('フォームをリセットしますか？入力内容はすべて消去されます。')) return;
+    const inputs = document.querySelectorAll('input[type="text"], textarea');
+    inputs.forEach(el => el.value = '');
+    ['chkPackingList','chkWaybill','chkDeliveryNote'].forEach(id => {
+      document.getElementById(id).checked = false;
+    });
+    showToast('フォームをリセットしました');
+  }
+</script>
+
+</body>
+</html>
